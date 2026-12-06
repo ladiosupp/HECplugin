@@ -3,7 +3,7 @@
   "author": "ladiosupp",
   "name": "HyperEx Pulse Filter",
   "description": "Adaptive three-stage flow controller for the Decent DE1. Maps pump commands to cup flow, holds S1/S2/S3 targets with predictive live trim, and learns bounded next-shot adjustments per resistance bucket. New: soak-band Vi learning for refill (per-ratio-band memory, no-under-extraction floor) and finer-grained grind advice with cause triage and confidence. Guarded refill, diagnostics, CSV export.",
-  "version": "2.2.87",
+  "version": "2.2.88",
   "apiVersion": 1,
   "permissions": [
     "log",
@@ -42,11 +42,11 @@
         "激进"
       ],
       "default": "正常",
-      "description": "Default 正常: one clean completed shot can adjust the next. 保守 requires two comparable cups; 温和 permits a single clean large error; 正常 uses bounded single-cup correction; 激进 uses higher gains and bounds. History is a command-normalized reference across small parameter changes, never mixed across active-release modes or physical LUT/basket contexts. Pressure, execution, scale quality and shape limits remain active. Independent of live trim level. 激进的统计学习准入范围为正常档1.3倍：S2稳态及起步CV上限12%→15.6%，拟合残差容差0.10→0.13即R²0.90→0.87；最少统计窗口/样本按1.3折算（样本向上取整）。出液目标与压力、反馈新鲜度、驱动ACK、错杯排除和写入预算保护不随之放宽。"
+      "description": "Default 正常 (Normal): one clean completed shot can adjust the next. 保守 (Conservative) requires two comparable cups; 温和 (Gentle) permits a single clean large error; 正常 (Normal) uses bounded single-cup correction; 激进 (Aggressive) uses higher gains, bounds, and 1.3x statistical admission width (S2 CV 12%→15.6%, R² 0.90→0.87). History is a command-normalized reference across small parameter changes, never mixed across active-release modes or physical LUT/basket contexts. Safety pressure, freshness, ACK, exclusion, and write-budget guards are never relaxed. Independent of live trim level."
     },
     "Temperature": {
       "type": "number",
-      "label": "新建曲线默认温度 (°C)",
+      "label": "Default temperature for new profile (°C) · 新建曲线默认温度",
       "description": "Only the initial temperature when generating a new HyperEx profile. For an existing selected HyperEx profile, adjust brew temperature on the home page; its persisted uniform stage temperature is preserved during verification, adaptation and reload. Bounds70–100°C.",
       "default": 92.0
     },
@@ -272,7 +272,7 @@
     "LiveFlowTrimLevel": {
       "type": "enum",
       "label": "杯内调流档位 · Live flow trim level",
-      "description": "默认三档。每杯 S2+S3 最多检查2000次；写入上限含重试。1：原周期/50次；2：300ms/150次；3：250ms/200次；4：200ms/250次。已保存开关和档位保持不变。 Default level3;2000checks; write caps50/150/200/250. Explicit saved settings retained.",
+      "description": "Default level 3; up to 2000 checks per shot across S2+S3; write caps including retries: 1 = original/50, 2 = 300ms/150, 3 = 250ms/200, 4 = 200ms/250. Saved preferences are retained. 默认三档（250ms/200次）。",
       "default": "3",
       "values": [
         "1",
@@ -284,13 +284,13 @@
     "S2StartupAssist": {
       "type": "boolean",
       "label": "S2 起步响应补偿 · Startup assist",
-      "description": "主动泄压后提前补水；启动延时、目标比例（基准可选：基础泵倍率 / 目标折算）、收回 / 收口起点（30–99%，同时决定满灌结束点、补水跳过阈值与实测噪声底）、最长补水与渐进时间可在诊断页的下一杯可视化曲线编辑区用滑块设置并保存。默认0ms、160%、85%、4s、0.2s；灌水上限默认固定 7 ml/s（曲线目标–8，可改自适应按预测实时收）。目标折算是把S2目标杯流按上一杯实测尾段折算成泵指令，无合格实测时退回曲线基础指令。补水窗口按「帧确认 → onset → 预测杯流达到目标」计，收回收到驱动ACK即完成；节点与S2重叠区间在诊断页列出。机器指令仍受min(8ml/s,基准×1.6)、原限压90%、数据新鲜度、驱动ACK和预算保护；g/s经LUT/局部模型换算，不直接当ml/s。连续模式仍用旧短脉冲策略。 Configure refill in Next-shot curve editor; defaults0ms/160%/85%/4s/0.2s. Basis: base pump multiplier or target cup-flow (observed-tail model, profile-base fallback). Hardware-response accuracy is not guaranteed by editable software limits.",
+      "description": "Pre-refill after active release; configure sliders in Diagnostics -> Next-shot curve editor (defaults: 0ms start delay, 160% target, 85% cutoff/taper, 4s max, 0.2s approach; flood ceiling default fixed 7 ml/s or adaptive). Basis: base pump multiplier or target cup-flow (observed-tail model, profile-base fallback). Subject to min(8 ml/s, 1.6x base), 90% pressure limit, freshness, ACK, and budget guards. Continuous mode keeps legacy short pulse. 主动泄压后提前补水，可在诊断页曲线编辑区调参。",
       "default": true
     },
     "AnonymousStats": {
       "type": "boolean",
       "label": "匿名版本统计 · Anonymous stats",
-      "description": "每天最多发送一次匿名版本号、随机安装 ID 与国家/地区代码（不记录 IP 或任何个人/冲煮数据），用于统计装机量与版本分布。Send an anonymous daily ping (version, random ID, country code; no IP or personal/shot data).",
+      "description": "Send an anonymous daily ping (version, random install ID, country code; no IP or personal/shot data). 每天最多发送一次匿名版本号与随机 ID，不记录个人或冲煮数据。",
       "default": true
     }
   },
